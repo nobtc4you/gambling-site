@@ -25,13 +25,18 @@ const userSchema = new mongoose.Schema({
   wallet: {
     balance: {
       type: Number,
-      default: 0,
+      default: 100,
       min: [0, 'Balance cannot be negative']
     },
     currency: {
       type: String,
       default: 'USD'
     }
+  },
+  role: {
+    type: String,
+    enum: ['user', 'admin'],
+    default: 'user'
   },
   refreshToken: {
     type: String,

@@ -9,6 +9,8 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import WalletPage from './pages/WalletPage';
+import SlotsPage from './pages/SlotsPage';
+import AdminPage from './pages/AdminPage';
 
 function Navigation() {
   const { isAuthenticated, user, logout } = useAuth();
@@ -17,17 +19,25 @@ function Navigation() {
   return (
     <nav className="nav">
       <Link to="/" className="nav-brand">
-        Gaming Wallet
+        🎰 Casino
       </Link>
       <div className="nav-links">
         {isAuthenticated ? (
           <>
+            <Link to="/slots" className="nav-link">
+              🎰 Slots
+            </Link>
             <Link to="/wallet" className="nav-link">
-              ${balance.toFixed(2)}
+              💰 ${balance.toFixed(2)}
             </Link>
             <span style={{ color: 'rgba(255,255,255,0.6)' }}>
               {user?.username}
             </span>
+            {user?.role === 'admin' && (
+              <Link to="/admin" className="nav-link" style={{ color: '#ffd700' }}>
+                ⚙️ Admin
+              </Link>
+            )}
             <button
               onClick={logout}
               className="btn btn-secondary"
@@ -64,6 +74,22 @@ function AppContent() {
           element={
             <AuthGuard>
               <WalletPage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/slots"
+          element={
+            <AuthGuard>
+              <SlotsPage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AuthGuard requireAdmin>
+              <AdminPage />
             </AuthGuard>
           }
         />

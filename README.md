@@ -1,165 +1,209 @@
-# Gambling Authentication System
+# Casino Royale - Gambling Site
 
-A complete authentication system with React frontend and Node.js/Express backend using JWT tokens and PostgreSQL.
+A full-stack gambling platform with user authentication, wallet system, and slot machine game.
 
 ## Tech Stack
 
-- **Frontend**: React 18 with Vite, React Router, Axios, React Hook Form
-- **Backend**: Node.js, Express.js
-- **Database**: PostgreSQL with Prisma ORM
-- **Auth**: JWT (access + refresh tokens), bcrypt for password hashing
-- **Validation**: Zod (backend), React Hook Form (frontend)
-
-## Features
-
-- User registration with validation
-- User login with JWT authentication
-- Protected routes
-- Access token refresh mechanism
-- Password reset flow (simulated email - token logged to console)
-- Persistent sessions across page refreshes
-- Auto-redirect on 401 responses
+- **Frontend**: React + Vite + React Router
+- **Backend**: Node.js + Express + MongoDB + Mongoose
+- **Authentication**: JWT (Access + Refresh tokens)
 
 ## Project Structure
 
 ```
-gambling-login/
-├── client/                    # React frontend
+gambling-site/
+├── frontend/          # React frontend
 │   ├── src/
-│   │   ├── components/        # Reusable components
-│   │   ├── context/           # React context (AuthContext)
-│   │   ├── pages/             # Page components
-│   │   └── services/          # API service
-│   └── package.json
-├── server/                    # Express backend
+│   │   ├── api/       # API clients
+│   │   ├── components/# UI components
+│   │   ├── context/   # React contexts (Auth, Wallet)
+│   │   ├── hooks/     # Custom hooks
+│   │   └── pages/     # Page components
+│   └── .env           # Frontend environment variables
+│
+├── backend/           # Express backend
 │   ├── src/
-│   │   ├── controllers/       # Request handlers
-│   │   ├── middleware/        # Auth middleware
-│   │   ├── routes/            # API routes
-│   │   ├── services/          # Business logic
-│   │   └── utils/             # JWT utilities
-│   ├── prisma/                # Prisma schema
-│   └── package.json
+│   │   ├── controllers/  # Route handlers
+│   │   ├── middleware/   # Auth middleware
+│   │   ├── models/       # Mongoose models
+│   │   ├── routes/       # API routes
+│   │   └── services/     # Business logic
+│   └── .env              # Backend environment variables
+│
 └── README.md
 ```
 
-## Prerequisites
+## Quick Start
 
-- Node.js 18+
-- PostgreSQL database
-- npm or yarn
+### Prerequisites
 
-## Setup
+- Node.js v18+
+- MongoDB (local or Atlas)
 
-### 1. Database Setup
-
-Make sure PostgreSQL is running and create a database:
-
-```sql
-CREATE DATABASE gambling_auth;
-```
-
-### 2. Backend Setup
+### 1. Start MongoDB
 
 ```bash
-cd server
+# Using Docker
+docker run -d -p 27017:27017 --name mongodb mongo:latest
 
-# Install dependencies
+# Or use MongoDB Atlas (update MONGODB_URI in backend/.env)
+```
+
+### 2. Setup Backend
+
+```bash
+cd backend
 npm install
-
-# Configure environment (edit .env with your database URL)
-cp .env.example .env
-
-# Generate Prisma client and run migrations
-npx prisma generate
-npx prisma migrate dev --name init
-
-# Start the server
+cp .env.example .env  # Already done
 npm run dev
 ```
 
-The server will start on http://localhost:3001
+Backend runs at: **http://localhost:5000**
 
-### 3. Frontend Setup
+### 3. Setup Frontend
 
 ```bash
-cd client
-
-# Install dependencies
+cd frontend
 npm install
-
-# Start the development server
+cp .env.example .env  # Already done
 npm run dev
 ```
 
-The client will start on http://localhost:5173
+Frontend runs at: **http://localhost:5173**
 
 ## API Endpoints
 
-| Method | Endpoint | Description | Auth Required |
-|--------|----------|-------------|---------------|
-| POST | `/api/auth/register` | Create new user account | No |
-| POST | `/api/auth/login` | Login and get tokens | No |
-| POST | `/api/auth/logout` | Logout and invalidate token | No |
-| POST | `/api/auth/refresh` | Get new access token | Cookie |
-| POST | `/api/auth/password-reset-request` | Request password reset | No |
-| POST | `/api/auth/password-reset` | Reset password with token | No |
-| GET | `/api/auth/me` | Get current user | Yes |
+### Authentication
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/register` | Register new user |
+| POST | `/api/auth/login` | Login |
+| POST | `/api/auth/logout` | Logout |
+| POST | `/api/auth/refresh` | Refresh access token |
+| GET | `/api/auth/me` | Get current user |
 
-## Token Strategy
+### Wallet
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/wallet/balance` | Get balance |
+| POST | `/api/wallet/deposit` | Deposit funds |
+| POST | `/api/wallet/withdraw` | Withdraw funds |
+| POST | `/api/wallet/bet` | Place a bet |
+| POST | `/api/wallet/win` | Record a win |
 
-- **Access Token**: 15 minutes expiry, stored in memory (not localStorage for security)
-- **Refresh Token**: 7 days expiry, stored in httpOnly cookie
-- Automatic token refresh when access token expires
-- Token blacklist for logout (in-memory, use Redis in production)
+### Transactions
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/transactions` | Get transaction history |
 
-## Password Requirements
+### Admin (requires admin role)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/admin/stats` | Platform statistics |
+| GET | `/api/admin/users` | List all users |
+| GET | `/api/admin/transactions` | All transactions |
+| POST | `/api/admin/users/:id/balance` | Set user balance |
+| POST | `/api/admin/users/:id/make-admin` | Promote to admin |
+| POST | `/api/admin/withdraw` | Withdraw house funds |
 
-- Minimum 8 characters
-- At least one uppercase letter
-- At least one lowercase letter
-- At least one number
+## Features
 
-## Testing the Application
+### User Features
+- User registration & login
+- JWT-based authentication with refresh tokens
+- **$100 welcome bonus** for new users
+- Wallet with deposit/withdraw
+- Transaction history
+- Slot machine game
 
-1. **Register**: Go to http://localhost:5173/register and create an account
-2. **Login**: Use your credentials at http://localhost:5173/login
-3. **Dashboard**: After login, you'll be redirected to the protected dashboard
-4. **Logout**: Click the logout button to end your session
-5. **Password Reset**:
-   - Go to http://localhost:5173/forgot-password
-   - Enter your email
-   - Check the server console for the reset token
-   - Use the token URL to reset your password
+### Slot Machine
+- 3x3 grid
+- 5 symbols with different multipliers
+- Wins on rows, columns, and diagonals
+- Bet amounts: $1, $5, $10, $25, $50
+
+| Symbol | Multiplier |
+|--------|------------|
+| 🍒 Cherry | 2x |
+| 🍋 Lemon | 3x |
+| 🍊 Orange | 4x |
+| 💎 Diamond | 5x |
+| 7️⃣ Seven | 10x |
+
+### Admin Features
+- Dashboard with statistics
+- User management
+- Transaction monitoring
+- Balance adjustment
+- House fund withdrawal
+
+## Creating an Admin User
+
+### Option 1: MongoDB Shell
+
+```javascript
+// Connect to MongoDB
+mongosh mongodb://localhost:27017/gambling-payments
+
+// Update user to admin
+db.users.updateOne(
+  { email: "your@email.com" },
+  { $set: { role: "admin" } }
+)
+```
+
+### Option 2: API Call (if you have an existing admin)
+
+```bash
+curl -X POST http://localhost:5000/api/admin/users/{userId}/make-admin \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN"
+```
 
 ## Environment Variables
 
-### Server (.env)
+### Backend (.env)
 
-```
-DATABASE_URL="postgresql://user:password@localhost:5432/gambling_auth?schema=public"
-JWT_ACCESS_SECRET="your-super-secret-access-key"
-JWT_REFRESH_SECRET="your-super-secret-refresh-key"
-PORT=3001
+```env
+PORT=5000
+MONGODB_URI=mongodb://localhost:27017/gambling-payments
+JWT_SECRET=your-super-secret-jwt-key-change-in-production
+JWT_REFRESH_SECRET=your-super-secret-refresh-key-change-in-production
+JWT_ACCESS_EXPIRY=15m
+JWT_REFRESH_EXPIRY=7d
 NODE_ENV=development
-CLIENT_URL=http://localhost:5173
+FRONTEND_URL=http://localhost:5173
 ```
 
-## Security Considerations
+### Frontend (.env)
 
-- Passwords hashed with bcrypt (12 rounds)
-- JWT secrets from environment variables
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
+## House Profit Calculation
+
+```
+House Profit = Total Bets - Total Payouts
+```
+
+The house automatically profits when:
+- Players lose bets (100% of bet goes to house)
+- Players win less than they bet over time (due to game math)
+
+To withdraw house profits:
+1. Login as admin
+2. Go to Admin Dashboard
+3. Click "Withdraw House Funds"
+4. Enter amount to withdraw
+
+## Security Notes
+
+- JWT tokens expire after 15 minutes (configurable)
+- Refresh tokens expire after 7 days
+- Passwords are hashed with bcrypt (10 rounds)
+- Admin routes require admin role verification
 - CORS configured for frontend origin only
-- httpOnly cookies for refresh tokens
-- Access tokens stored in memory (not localStorage)
-- Input validation on all endpoints
 
-## Production Considerations
+## License
 
-- Use Redis for token blacklist
-- Configure proper CORS origins
-- Use HTTPS
-- Set secure cookie flag in production
-- Add rate limiting
-- Use proper email service for password reset
-- Generate strong JWT secrets
+MIT

@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import useWallet from '../../hooks/useWallet'
 import './SlotMachine.css'
 
 const SYMBOLS = ['🍒', '🍋', '🍊', '💎', '7️⃣']
@@ -13,7 +14,7 @@ const SYMBOL_VALUES = {
 const BET_OPTIONS = [1, 5, 10, 25, 50]
 
 function SlotMachine() {
-  const [coins, setCoins] = useState(100)
+  const { balance, placeBet, recordWin, loading: walletLoading } = useWallet()
   const [bet, setBet] = useState(5)
   const [grid, setGrid] = useState([
     ['🍒', '🍋', '🍊'],
@@ -60,61 +61,64 @@ function SlotMachine() {
     return { wins, totalMultiplier }
   }, [])
 
-  const spin = useCallback(() => {
-    if (spinning || coins < bet) return
+  const spin = useCallback(async () => {
+    if (spinning || balance < bet || walletLoading) return
 
-    setCoins(prev => prev - bet)
     setSpinning(true)
     setLastWin(0)
     setWinningCells([])
     setMessage('Spinning...')
 
-    // Animate through random symbols
-    let spinCount = 0
-    const spinInterval = setInterval(() => {
-      setGrid([
-        [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
-        [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
-        [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()]
-      ])
-      spinCount++
+    try {
+      // Place bet through wallet API
+      await placeBet(bet, 'slots')
 
-      if (spinCount >= 20) {
-        clearInterval(spinInterval)
-
-        // Generate final grid
-        const finalGrid = [
+      // Animate through random symbols
+      let spinCount = 0
+      const spinInterval = setInterval(async () => {
+        setGrid([
           [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
           [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
           [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()]
-        ]
-        setGrid(finalGrid)
+        ])
+        spinCount++
 
-        // Check for wins
-        const { wins, totalMultiplier } = checkWins(finalGrid)
+        if (spinCount >= 20) {
+          clearInterval(spinInterval)
 
-        if (wins.length > 0) {
-          const winAmount = bet * totalMultiplier
-          setCoins(prev => prev + winAmount)
-          setLastWin(winAmount)
-          setWinningCells(wins.flat())
-          setMessage(`You won ${winAmount} coins!`)
-        } else {
-          setMessage('Try again!')
+          // Generate final grid
+          const finalGrid = [
+            [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
+            [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()],
+            [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()]
+          ]
+          setGrid(finalGrid)
+
+          // Check for wins
+          const { wins, totalMultiplier } = checkWins(finalGrid)
+
+          if (wins.length > 0) {
+            const winAmount = bet * totalMultiplier
+            // Record win through wallet API
+            await recordWin(winAmount, 'slots', null, totalMultiplier)
+            setLastWin(winAmount)
+            setWinningCells(wins.flat())
+            setMessage(`You won $${winAmount.toFixed(2)}!`)
+          } else {
+            setMessage('Try again!')
+          }
+
+          setSpinning(false)
         }
-
-        setSpinning(false)
-      }
-    }, 80)
-  }, [spinning, coins, bet, checkWins])
+      }, 80)
+    } catch (err) {
+      setSpinning(false)
+      setMessage(err.message || 'Spin failed!')
+    }
+  }, [spinning, balance, bet, walletLoading, placeBet, recordWin, checkWins])
 
   const isWinningCell = (row, col) => {
     return winningCells.some(([r, c]) => r === row && c === col)
-  }
-
-  const addCoins = () => {
-    setCoins(prev => prev + 100)
-    setMessage('Added 100 coins!')
   }
 
   return (
@@ -123,12 +127,12 @@ function SlotMachine() {
 
       <div className="stats">
         <div className="stat">
-          <span className="stat-label">Coins</span>
-          <span className="stat-value">{coins}</span>
+          <span className="stat-label">Balance</span>
+          <span className="stat-value">${balance.toFixed(2)}</span>
         </div>
         <div className="stat">
           <span className="stat-label">Last Win</span>
-          <span className="stat-value win">{lastWin}</span>
+          <span className="stat-value win">${lastWin.toFixed(2)}</span>
         </div>
       </div>
 
@@ -162,7 +166,7 @@ function SlotMachine() {
                 onClick={() => setBet(option)}
                 disabled={spinning}
               >
-                {option}
+                ${option}
               </button>
             ))}
           </div>
@@ -171,14 +175,16 @@ function SlotMachine() {
         <button
           className="spin-btn"
           onClick={spin}
-          disabled={spinning || coins < bet}
+          disabled={spinning || balance < bet || walletLoading}
         >
           {spinning ? 'SPINNING...' : 'SPIN'}
         </button>
 
-        <button className="add-coins-btn" onClick={addCoins} disabled={spinning}>
-          + 100 Coins
-        </button>
+        {balance < bet && !spinning && (
+          <p style={{ color: '#ff6b6b', margin: 0 }}>
+            Insufficient balance. Please deposit more funds.
+          </p>
+        )}
       </div>
 
       <div className="paytable">
